@@ -1,0 +1,3309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ウソ判定メーカー 5×8</title>
+<style>
+  :root {
+    --bg-deep: #090b1a;
+    --bg-mid: #161036;
+    --bg-glow: #25195e;
+    --surface: rgba(20, 22, 48, 0.84);
+    --surface-solid: #181a38;
+    --border-light: rgba(255, 255, 255, 0.14);
+    --border-glow: rgba(93, 242, 255, 0.45);
+    --text-main: #f4f7ff;
+    --text-sub: #a6b0d8;
+    --accent-cyan: #2cf2ff;
+    --accent-pink: #ff3f81;
+    --accent-gold: #ffd447;
+    --accent-green: #38f29c;
+    --accent-purple: #b45cff;
+    --accent-orange: #ff7f3f;
+    --danger: #ff375f;
+    --ad-height: 50px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --font-stack: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    touch-action: manipulation;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255, 63, 129, 0.24), transparent 42%),
+      radial-gradient(circle at 86% 24%, rgba(44, 242, 255, 0.20), transparent 46%),
+      radial-gradient(circle at 50% 82%, rgba(180, 92, 255, 0.22), transparent 50%),
+      linear-gradient(165deg, #090b1a 0%, #161036 48%, #0b132b 100%);
+    transition: background 0.35s ease;
+  }
+
+  body.grav-flipped {
+    background:
+      radial-gradient(circle at 80% 10%, rgba(180, 92, 255, 0.36), transparent 46%),
+      radial-gradient(circle at 18% 82%, rgba(255, 63, 129, 0.26), transparent 46%),
+      linear-gradient(195deg, #1b0c36 0%, #2a0f44 50%, #0d1229 100%);
+  }
+
+  /* 背景装飾グリッド */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(circle at 50% 42%, rgba(0,0,0,0.9), transparent 85%);
+    -webkit-mask-image: radial-gradient(circle at 50% 42%, rgba(0,0,0,0.9), transparent 85%);
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    height: 100vh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px 68px 10px;
+    padding-bottom: calc(68px + var(--safe-bottom));
+    gap: 6px;
+  }
+
+  @supports (height: 100dvh) {
+    #app {
+      height: 100dvh;
+    }
+  }
+
+  /* ヘッダー */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+
+  .brand-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(255,63,129,0.2), rgba(44,242,255,0.16));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    padding: 4px 10px 4px 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  .brand-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-pink), #ff7f3f);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 11px;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(255, 63, 129, 0.6);
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #fff, #9ef7ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-switch {
+    display: flex;
+    background: rgba(10, 12, 30, 0.78);
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    padding: 3px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  .mode-btn.active {
+    background: linear-gradient(135deg, var(--accent-cyan), #389bff);
+    color: #081224;
+    box-shadow: 0 2px 10px rgba(44, 242, 255, 0.45);
+  }
+
+  .mode-btn.editor-tab.active {
+    background: linear-gradient(135deg, var(--accent-pink), var(--accent-orange));
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(255, 63, 129, 0.5);
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    border: 1px solid var(--border-light);
+    background: var(--surface);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 6px 12px rgba(0,0,0,0.25);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    padding: 0;
+  }
+
+  .icon-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 rgba(0,0,0,0.45);
+  }
+
+  .icon-btn.muted {
+    color: #ff6b8a;
+    border-color: rgba(255, 63, 129, 0.4);
+  }
+
+  /* HUD（プレイ中） */
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    padding: 6px 10px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+
+  .hud-stage {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .hud-stage-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--accent-cyan);
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    text-transform: uppercase;
+  }
+
+  .hud-stage-label.challenge {
+    color: var(--accent-gold);
+  }
+
+  .hud-stage-label.verify {
+    color: var(--accent-pink);
+  }
+
+  .hud-stage-name {
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .death-counter-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    background: linear-gradient(135deg, rgba(255, 55, 95, 0.22), rgba(255, 127, 63, 0.14));
+    border: 1px solid rgba(255, 63, 129, 0.5);
+    border-radius: 12px;
+    padding: 2px 10px;
+    box-shadow: 0 0 16px rgba(255, 55, 95, 0.2), inset 0 1px 0 rgba(255,255,255,0.15);
+    transition: transform 0.12s cubic-bezier(0.2, 1.8, 0.4, 1);
+  }
+
+  .death-counter-wrap.pop {
+    transform: scale(1.22) rotate(-2deg);
+    background: linear-gradient(135deg, rgba(255, 55, 95, 0.58), rgba(255, 127, 63, 0.35));
+    box-shadow: 0 0 24px rgba(255, 55, 95, 0.65);
+  }
+
+  .death-label {
+    font-size: 10px;
+    font-weight: 900;
+    color: #ff9ab1;
+    letter-spacing: 0.05em;
+  }
+
+  .death-num {
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255, 63, 129, 0.85);
+    font-variant-numeric: tabular-nums;
+    min-width: 24px;
+    text-align: right;
+  }
+
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .timer-text {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-pill-btn {
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08);
+    color: #e6ecff;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+
+  .mini-pill-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* ステージ選択バー */
+  .stage-strip {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    padding: 1px 0;
+  }
+
+  .stage-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-chip {
+    flex: 1 0 auto;
+    border: 1px solid var(--border-light);
+    background: rgba(18, 20, 44, 0.8);
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: inherit;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    transition: transform 0.08s ease, all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .stage-chip:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .stage-chip.active {
+    background: linear-gradient(135deg, rgba(44,242,255,0.22), rgba(180,92,255,0.22));
+    border-color: var(--accent-cyan);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(44,242,255,0.28), 0 2px 0 rgba(0,0,0,0.45);
+  }
+
+  .stage-chip.cleared::after {
+    content: "★";
+    color: var(--accent-gold);
+    font-size: 10px;
+    text-shadow: 0 0 6px rgba(255,212,71,0.8);
+  }
+
+  /* エディタ情報バー */
+  .editor-meta {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid rgba(255, 63, 129, 0.35);
+    border-radius: 14px;
+    padding: 6px 8px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  }
+
+  .editor-meta.visible {
+    display: flex;
+  }
+
+  .title-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(8, 10, 26, 0.85);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 9px;
+    outline: none;
+    font-family: inherit;
+  }
+
+  .title-input:focus {
+    border-color: var(--accent-pink);
+    box-shadow: 0 0 0 2px rgba(255,63,129,0.25);
+  }
+
+  .verify-badge {
+    font-size: 10px;
+    font-weight: 900;
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: rgba(255, 212, 71, 0.14);
+    color: var(--accent-gold);
+    border: 1px solid rgba(255, 212, 71, 0.35);
+    white-space: nowrap;
+  }
+
+  .verify-badge.ok {
+    background: rgba(56, 242, 156, 0.18);
+    color: var(--accent-green);
+    border-color: rgba(56, 242, 156, 0.5);
+  }
+
+  /* キャンバスコンテナ */
+  .stage-viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .canvas-frame {
+    position: relative;
+    border-radius: 20px;
+    padding: 5px;
+    background: linear-gradient(145deg, rgba(44, 242, 255, 0.45), rgba(255, 63, 129, 0.45), rgba(180, 92, 255, 0.45));
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.55),
+      0 0 28px rgba(44, 242, 255, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease;
+  }
+
+  .canvas-frame.editor-mode {
+    background: linear-gradient(145deg, rgba(255, 63, 129, 0.58), rgba(255, 212, 71, 0.48), rgba(180, 92, 255, 0.52));
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 28px rgba(255, 63, 129, 0.22);
+  }
+
+  .canvas-frame.shake {
+    animation: frameShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  @keyframes frameShake {
+    10%, 90% { transform: translate3d(-3px, 1px, 0) rotate(-0.8deg); }
+    20%, 80% { transform: translate3d(5px, -2px, 0) rotate(0.9deg); }
+    30%, 50%, 70% { transform: translate3d(-7px, 3px, 0) rotate(-1.2deg); }
+    40%, 60% { transform: translate3d(6px, -3px, 0) rotate(1.1deg); }
+  }
+
+  #game-canvas {
+    display: block;
+    border-radius: 15px;
+    background: #0d1026;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* キャンバス上のヒントピル */
+  .canvas-overlay-chip {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 12, 30, 0.85);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--accent-gold);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .canvas-overlay-chip.show {
+    opacity: 1;
+  }
+
+  /* 下部操作パネル（プレイ） */
+  .controls-play {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    height: 92px;
+    padding-top: 2px;
+  }
+
+  .dpad-zone {
+    flex: 1.25;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    touch-action: none;
+  }
+
+  .pad-btn {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background: linear-gradient(180deg, #282d5e 0%, #191c40 100%);
+    color: #eaf2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow:
+      0 6px 0 #0c0d24,
+      0 10px 20px rgba(0,0,0,0.45),
+      inset 0 2px 0 rgba(255,255,255,0.18);
+    transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .pad-btn.pressed {
+    transform: translateY(5px);
+    box-shadow:
+      0 1px 0 #0c0d24,
+      0 3px 8px rgba(0,0,0,0.4),
+      0 0 20px rgba(44, 242, 255, 0.45),
+      inset 0 2px 6px rgba(44, 242, 255, 0.35);
+    background: linear-gradient(180deg, #23577d 0%, #152b4f 100%);
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+  }
+
+  .jump-btn {
+    flex: 1;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 22px;
+    background: linear-gradient(160deg, #ff5d94 0%, #ff2a6d 55%, #d61b5b 100%);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1px;
+    box-shadow:
+      0 6px 0 #8c0c37,
+      0 12px 24px rgba(255, 42, 109, 0.42),
+      inset 0 2px 0 rgba(255,255,255,0.38);
+    transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .jump-btn.pressed {
+    transform: translateY(5px);
+    box-shadow:
+      0 1px 0 #8c0c37,
+      0 4px 10px rgba(255, 42, 109, 0.55),
+      0 0 26px rgba(255, 93, 148, 0.7),
+      inset 0 2px 6px rgba(0,0,0,0.18);
+    filter: brightness(1.12);
+  }
+
+  .jump-sub {
+    font-size: 9.5px;
+    font-weight: 800;
+    opacity: 0.88;
+    letter-spacing: 0.08em;
+  }
+
+  /* 下部操作パネル（エディタ） */
+  .controls-editor {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .controls-editor.visible {
+    display: flex;
+  }
+
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .tile-btn {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: linear-gradient(180deg, rgba(35,38,76,0.95), rgba(20,22,48,0.95));
+    color: var(--text-sub);
+    border-radius: 12px;
+    padding: 5px 2px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 800;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.48);
+    transition: transform 0.07s ease, box-shadow 0.07s ease, border-color 0.12s ease;
+  }
+
+  .tile-btn:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  .tile-btn.active {
+    border-color: var(--accent-gold);
+    background: linear-gradient(180deg, rgba(66,52,118,0.98), rgba(35,28,74,0.98));
+    color: #fff;
+    box-shadow: 0 0 14px rgba(255,212,71,0.35), 0 3px 0 rgba(0,0,0,0.48);
+  }
+
+  .editor-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-3d {
+    border: none;
+    border-radius: 14px;
+    font-family: inherit;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  }
+
+  .btn-3d:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.45) !important;
+  }
+
+  .btn-secondary {
+    flex: 0.7;
+    padding: 10px 8px;
+    font-size: 11.5px;
+    color: #e4e9ff;
+    background: linear-gradient(180deg, #2d3263, #1c1f42);
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 4px 0 #0d0f24;
+  }
+
+  .btn-publish {
+    flex: 1.5;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #0b1420;
+    background: linear-gradient(135deg, #ffe259 0%, #ffa751 100%);
+    box-shadow: 0 4px 0 #9e5700, 0 8px 20px rgba(255, 190, 60, 0.35);
+  }
+
+  .btn-share-ready {
+    background: linear-gradient(135deg, #38f29c 0%, #2cf2ff 100%);
+    box-shadow: 0 4px 0 #0c7864, 0 8px 20px rgba(56, 242, 156, 0.35);
+  }
+
+  /* モーダル共通 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 7, 18, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 16px 72px 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 370px;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: linear-gradient(165deg, rgba(28, 25, 64, 0.96), rgba(14, 17, 38, 0.98));
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 26px;
+    padding: 18px 16px 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 38px rgba(44, 242, 255, 0.16), inset 0 1px 0 rgba(255,255,255,0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    animation: modalPop 0.28s cubic-bezier(0.18, 1.35, 0.4, 1);
+  }
+
+  @keyframes modalPop {
+    from { transform: scale(0.84) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .result-kicker {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--accent-cyan);
+    background: rgba(44, 242, 255, 0.12);
+    border: 1px solid rgba(44, 242, 255, 0.4);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .result-heading {
+    font-size: 24px;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.2;
+    margin: 0;
+    background: linear-gradient(90deg, #fff, var(--accent-gold), #ff80b5);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .result-stage-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin: -4px 0 0;
+  }
+
+  .stats-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: rgba(8, 10, 26, 0.65);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .stat-box-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-sub);
+    letter-spacing: 0.04em;
+  }
+
+  .stat-box-val {
+    font-size: 28px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .stat-box-val.death {
+    color: var(--accent-pink);
+    text-shadow: 0 0 14px rgba(255,63,129,0.55);
+  }
+
+  .stat-box-val.time {
+    color: var(--accent-cyan);
+    text-shadow: 0 0 14px rgba(44,242,255,0.45);
+  }
+
+  /* 溜め演出中の称号スタンプ */
+  .rank-stamp-wrap {
+    width: 100%;
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .rank-drums {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--accent-gold);
+    letter-spacing: 0.12em;
+    animation: pulseText 0.3s infinite alternate;
+  }
+
+  @keyframes pulseText {
+    from { opacity: 0.45; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1.03); }
+  }
+
+  .rank-stamp {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 14px;
+    border: 2.5px solid var(--accent-gold);
+    background: linear-gradient(135deg, rgba(255,212,71,0.22), rgba(255,63,129,0.2));
+    color: #fff;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    transform: rotate(-2deg);
+    box-shadow: 0 0 24px rgba(255,212,71,0.45), inset 0 0 10px rgba(255,212,71,0.25);
+  }
+
+  .rank-stamp.stamped {
+    display: inline-flex;
+    animation: stampDrop 0.34s cubic-bezier(0.2, 1.8, 0.35, 1) both;
+  }
+
+  @keyframes stampDrop {
+    0% { transform: scale(2.8) rotate(12deg); opacity: 0; }
+    65% { transform: scale(0.94) rotate(-3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+  }
+
+  .author-compare {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--accent-green);
+    background: rgba(56, 242, 156, 0.12);
+    border: 1px solid rgba(56, 242, 156, 0.35);
+    border-radius: 999px;
+    padding: 4px 12px;
+    display: none;
+  }
+
+  .author-compare.show {
+    display: inline-block;
+  }
+
+  .result-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .btn-x {
+    width: 100%;
+    padding: 12px;
+    font-size: 13.5px;
+    color: #fff;
+    background: linear-gradient(135deg, #1b1e29, #090a0e);
+    border: 1px solid rgba(255,255,255,0.28);
+    box-shadow: 0 4px 0 #000, 0 8px 18px rgba(0,0,0,0.45);
+  }
+
+  .btn-save {
+    width: 100%;
+    padding: 12px;
+    font-size: 13.5px;
+    color: #0b1420;
+    background: linear-gradient(135deg, #38f29c, #2cf2ff);
+    box-shadow: 0 4px 0 #0b7a6c, 0 8px 18px rgba(44,242,255,0.3);
+  }
+
+  .btn-copy-url {
+    width: 100%;
+    padding: 10px;
+    font-size: 12.5px;
+    color: #fff;
+    background: linear-gradient(135deg, #b45cff, #ff3f81);
+    box-shadow: 0 4px 0 #66195a;
+  }
+
+  .result-footer-row {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-ghost {
+    flex: 1;
+    padding: 9px 6px;
+    font-size: 12px;
+    color: var(--text-sub);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.4);
+  }
+
+  /* 挑戦状イントロモーダル */
+  .challenge-box {
+    background: rgba(255, 212, 71, 0.1);
+    border: 1px dashed rgba(255, 212, 71, 0.55);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .challenge-author-deaths {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--accent-gold);
+    text-shadow: 0 0 18px rgba(255,212,71,0.5);
+  }
+
+  /* プレビュー画像モーダル（iOS長押し保存対応） */
+  #card-preview-img {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.5);
+  }
+
+  /* トースト */
+  #toast {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: rgba(15, 19, 44, 0.95);
+    color: #fff;
+    border: 1px solid var(--accent-cyan);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 14px rgba(44,242,255,0.35);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 800;
+    z-index: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1);
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 画面下部 忍者AdMax 固定広告枠（高さ50px） */
+  #ad-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 50px;
+    background: rgba(8, 9, 22, 0.96);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  /* 非表示ユーティリティ */
+  .hidden { display: none !important; }
+  .controls-play.hidden-mode { display: none !important; }
+
+  /* 狭い画面（SEなど高さ667px以下）向け微調整 */
+  @media (max-height: 700px) {
+    #app { gap: 4px; padding-top: 5px; }
+    .hud-bar { padding: 4px 8px; }
+    .death-num { font-size: 20px; }
+    .controls-play { height: 78px; }
+    .tile-btn { padding: 3px 1px; font-size: 8.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<div id="app">
+  <!-- トップヘッダー -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <div class="brand-badge">5×8</div>
+      <div class="brand-title">ウソ判定メーカー</div>
+    </div>
+
+    <div class="top-actions">
+      <div class="mode-switch" role="tablist" aria-label="モード切替">
+        <button id="tab-play" class="mode-btn active" type="button">遊ぶ</button>
+        <button id="tab-edit" class="mode-btn editor-tab" type="button">作る</button>
+      </div>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="サウンド切替">
+        <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- プレイHUD -->
+  <section id="hud-bar" class="hud-bar">
+    <div class="hud-stage">
+      <div id="hud-label" class="hud-stage-label">STAGE 1</div>
+      <div id="hud-stage-name" class="hud-stage-name">王冠のワナ</div>
+    </div>
+
+    <div id="death-wrap" class="death-counter-wrap">
+      <span class="death-label">DEATH</span>
+      <span id="death-count" class="death-num">0</span>
+    </div>
+
+    <div class="hud-right">
+      <span id="timer-val" class="timer-text">00.0s</span>
+      <button id="btn-retry-quick" class="mini-pill-btn" type="button">↺ やり直し</button>
+    </div>
+  </section>
+
+  <!-- ステージ選択ストリップ -->
+  <nav id="stage-strip" class="stage-strip" aria-label="ステージ選択"></nav>
+
+  <!-- エディタ情報バー -->
+  <section id="editor-meta" class="editor-meta">
+    <input id="stage-title-input" class="title-input" type="text" maxlength="12" placeholder="ステージ名（12文字まで）" value="俺の鬼畜面">
+    <span id="verify-badge" class="verify-badge">未クリア認証</span>
+  </section>
+
+  <!-- ゲームキャンバス -->
+  <main class="stage-viewport" id="stage-viewport">
+    <div class="canvas-frame" id="canvas-frame">
+      <canvas id="game-canvas"></canvas>
+      <div id="canvas-chip" class="canvas-overlay-chip">なぞって配置・消去</div>
+    </div>
+  </main>
+
+  <!-- プレイモード操作ボタン -->
+  <section id="controls-play" class="controls-play">
+    <div id="dpad-zone" class="dpad-zone">
+      <button id="btn-left" class="pad-btn" type="button" aria-label="左へ移動">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M15.4 5.2a1.2 1.2 0 0 1 1.9 1v11.6a1.2 1.2 0 0 1-1.9 1l-8.1-5.8a1.2 1.2 0 0 1 0-2l8.1-5.8z"/>
+        </svg>
+      </button>
+      <button id="btn-right" class="pad-btn" type="button" aria-label="右へ移動">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8.6 5.2a1.2 1.2 0 0 0-1.9 1v11.6a1.2 1.2 0 0 0 1.9 1l8.1-5.8a1.2 1.2 0 0 0 0-2L8.6 5.2z"/>
+        </svg>
+      </button>
+    </div>
+
+    <button id="btn-jump" class="jump-btn" type="button" aria-label="ジャンプ">
+      <span>JUMP</span>
+      <span class="jump-sub">TAP</span>
+    </button>
+  </section>
+
+  <!-- エディタ操作パネル -->
+  <section id="controls-editor" class="controls-editor">
+    <div id="palette-grid" class="palette-grid"></div>
+    <div class="editor-actions">
+      <button id="btn-clear-grid" class="btn-3d btn-secondary" type="button">全消去</button>
+      <button id="btn-load-sample" class="btn-3d btn-secondary" type="button">見本</button>
+      <button id="btn-verify-play" class="btn-3d btn-publish" type="button">▶ クリアして公開URL発行</button>
+    </div>
+  </section>
+</div>
+
+<!-- 結果モーダル -->
+<div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div id="res-kicker" class="result-kicker">STAGE CLEAR</div>
+    <h2 id="res-heading" class="result-heading">突破おめでとう！</h2>
+    <p id="res-stage-name" class="result-stage-title"></p>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-box-label">死亡回数</div>
+        <div id="res-deaths" class="stat-box-val death">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-label">クリア時間</div>
+        <div id="res-time" class="stat-box-val time">0.0s</div>
+      </div>
+    </div>
+
+    <div id="author-compare" class="author-compare"></div>
+
+    <div class="rank-stamp-wrap">
+      <div id="rank-drums" class="rank-drums">称号判定中…</div>
+      <div id="rank-stamp" class="rank-stamp"></div>
+    </div>
+
+    <div class="result-actions">
+      <button id="btn-save-card" class="btn-3d btn-save" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        結果カードを画像として保存
+      </button>
+
+      <button id="btn-post-x" class="btn-3d btn-x" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        Xで結果をポスト
+      </button>
+
+      <button id="btn-copy-stage-url" class="btn-3d btn-copy-url hidden" type="button">
+        🔗 挑戦状URLをコピーして送りつける
+      </button>
+
+      <div class="result-footer-row">
+        <button id="btn-res-next" class="btn-3d btn-ghost" type="button">次のステージ</button>
+        <button id="btn-res-close" class="btn-3d btn-ghost" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 挑戦状受信イントロモーダル -->
+<div id="challenge-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="result-kicker" style="color:#ffd447;border-color:rgba(255,212,71,0.5);background:rgba(255,212,71,0.12);">CHALLENGE RECEIVED</div>
+    <h2 class="result-heading">挑戦状が届いた！</h2>
+    <p id="challenge-title" class="result-stage-title" style="font-size:15px;color:#fff;"></p>
+    <div class="challenge-box">
+      <div style="font-size:11px;font-weight:800;color:#d6defc;">作者のクリア時 死亡回数</div>
+      <div id="challenge-author-deaths" class="challenge-author-deaths">0回</div>
+      <div style="font-size:11.5px;font-weight:700;color:#ffb4c7;margin-top:2px;">作者はクリア済み。絶対にクリアできる。</div>
+    </div>
+    <button id="btn-start-challenge" class="btn-3d btn-publish" style="width:100%;padding:13px;font-size:15px;" type="button">
+      ▶ 挑戦を開始する
+    </button>
+  </div>
+</div>
+
+<!-- 画像保存プレビューモーダル -->
+<div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="result-kicker">RESULT CARD</div>
+    <p class="result-stage-title" style="color:#fff;">保存が始まらない場合は画像を長押しして保存</p>
+    <img id="card-preview-img" alt="結果カードプレビュー">
+    <button id="btn-close-preview" class="btn-3d btn-ghost" style="width:100%;" type="button">閉じる</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- 画面最下部 固定広告フッター（高さ50px） -->
+<footer id="ad-footer">
+<!-- ここに自分の忍者AdMax広告タグを1回だけ貼り付けておく -->
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===== 定数設計（5×8グリッド） =====
+  const COLS = 5;
+  const ROWS = 8;
+  const TILE = 60;
+  const LOGICAL_W = COLS * TILE; // 300
+  const LOGICAL_H = ROWS * TILE; // 480
+
+  const T = {
+    EMPTY: 0,
+    BLOCK: 1,
+    SPIKE: 2,
+    SPRING: 3,
+    INVISIBLE: 4,
+    FAKE_GOAL: 5,
+    GRAVITY: 6,
+    START: 7,
+    GOAL: 8,
+    FALL: 9
+  };
+
+  // 物理パラメータ（全プリセット検証済）
+  const GRAVITY = 1550;
+  const MOVE_SPEED = 225;
+  const JUMP_VY = 655;      // 到達高度 約138px (2.3マス)
+  const SPRING_VY = 890;    // 到達高度 約255px (4.26マス)
+  const MAX_FALL = 780;
+  const PLAYER_W = 30;
+  const PLAYER_H = 38;
+  const COYOTE_MAX = 0.10;
+  const JUMP_BUF_MAX = 0.11;
+  const FALL_DELAY = 0.36;
+
+  // プリセット4ステージ（全てクリア確認済）
+  const PRESET_STAGES = [
+    {
+      id: 'p1',
+      name: '王冠のワナ',
+      authorDeaths: 2,
+      grid: parseAscii([
+        '.....',
+        'G....',
+        '#....',
+        '.F...',
+        '.?..B',
+        '...##',
+        'S.^.X',
+        '#####'
+      ])
+    },
+    {
+      id: 'p2',
+      name: '重力バグりました',
+      authorDeaths: 4,
+      grid: parseAscii([
+        '#####',
+        'G.^..',
+        '.....',
+        '...?.',
+        '.R#..',
+        '.....',
+        'S.^RX',
+        '#####'
+      ])
+    },
+    {
+      id: 'p3',
+      name: '足元注意報',
+      authorDeaths: 6,
+      grid: parseAscii([
+        '.....',
+        '..G..',
+        '.F#F.',
+        '.....',
+        '..?.B',
+        '....F',
+        'SX.^X',
+        '#F#F#'
+      ])
+    },
+    {
+      id: 'p4',
+      name: '天井ダイブ',
+      authorDeaths: 9,
+      grid: parseAscii([
+        '#####',
+        'G.^.X',
+        '#....',
+        '...?.',
+        '....R',
+        '...F#',
+        'S.^.#',
+        '#####'
+      ])
+    }
+  ];
+
+  function parseAscii(rows) {
+    const map = { '.': 0, '#': 1, '^': 2, 'B': 3, '?': 4, 'X': 5, 'R': 6, 'S': 7, 'G': 8, 'F': 9 };
+    const out = new Uint8Array(COLS * ROWS);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        out[r * COLS + c] = map[rows[r][c]] ?? 0;
+      }
+    }
+    return out;
+  }
+
+  // パレット定義
+  const PALETTE = [
+    { id: T.BLOCK, label: '床', color: '#4d6bff', svg: '<rect x="3" y="4" width="18" height="16" rx="4" fill="#4f6dff" stroke="#9db6ff" stroke-width="1.5"/><path d="M3 9h18M9 9v11" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>' },
+    { id: T.SPIKE, label: 'トゲ', color: '#ff3f81', svg: '<polygon points="12,3 21,20 3,20" fill="#ff3768" stroke="#ff9db6" stroke-width="1.5" stroke-linejoin="round"/>' },
+    { id: T.SPRING, label: 'バネ', color: '#ffd447', svg: '<rect x="4" y="6" width="16" height="5" rx="2.5" fill="#ffd447"/><path d="M7 12l10 3-10 3 10 2" stroke="#ffe799" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    { id: T.INVISIBLE, label: '透明', color: '#5df2ff', svg: '<rect x="4" y="4" width="16" height="16" rx="4" fill="rgba(93,242,255,0.14)" stroke="#5df2ff" stroke-width="1.7" stroke-dasharray="3 2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#5df2ff">?</text>' },
+    { id: T.FALL, label: '崩床', color: '#ff8a47', svg: '<rect x="3" y="6" width="18" height="11" rx="3" fill="#ff7a3b" stroke="#ffd2ad" stroke-width="1.4"/><path d="M10 6l2 5-3 3 2 3" stroke="#3b1100" stroke-width="1.6" fill="none"/>' },
+    { id: T.FAKE_GOAL, label: '偽物', color: '#ff5277', svg: '<path d="M4 17l2-9 6 4 6-4 2 9H4z" fill="#ffbd3b" stroke="#ff3864" stroke-width="1.5"/><circle cx="12" cy="14" r="2.2" fill="#ff2957"/>' },
+    { id: T.GRAVITY, label: '重力', color: '#b45cff', svg: '<circle cx="12" cy="12" r="8.5" fill="rgba(180,92,255,0.28)" stroke="#c782ff" stroke-width="1.8"/><path d="M9 15V8l-2.5 2.5M15 9v7l2.5-2.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>' },
+    { id: T.START, label: '開始', color: '#2cf2ff', svg: '<rect x="5" y="5" width="14" height="14" rx="5" fill="#2cf2ff" stroke="#d8fcff" stroke-width="1.4"/><circle cx="9.5" cy="11" r="1.6" fill="#08142b"/><circle cx="14.5" cy="11" r="1.6" fill="#08142b"/>' },
+    { id: T.GOAL, label: '本物', color: '#38f29c', svg: '<path d="M4 17l2-9 6 4 6-4 2 9H4z" fill="#ffe259" stroke="#38f29c" stroke-width="1.6"/><circle cx="12" cy="14" r="2" fill="#24d182"/>' },
+    { id: T.EMPTY, label: '消す', color: '#9aa4cf', svg: '<path d="M6 6l12 12M18 6L6 18" stroke="#c3cbef" stroke-width="2.4" stroke-linecap="round"/>' }
+  ];
+
+  // ===== Web Audio API シンセ効果音 =====
+  const AudioEngine = {
+    ctx: null,
+    muted: false,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    tone(freq, endFreq, dur, type = 'sine', vol = 0.14, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    },
+    noise(dur, vol = 0.12, cutoff = 1200) {
+      if (this.muted || !this.ctx) return;
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * dur);
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoff;
+      const gain = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+    },
+    tap() { this.tone(540, 740, 0.05, 'triangle', 0.09); },
+    place() { this.tone(360, 560, 0.07, 'sine', 0.12); },
+    erase() { this.tone(290, 150, 0.08, 'triangle', 0.11); },
+    jump() { this.tone(270, 620, 0.13, 'triangle', 0.14); },
+    spring() {
+      this.tone(240, 920, 0.22, 'sawtooth', 0.09);
+      this.tone(480, 1180, 0.2, 'sine', 0.11, 0.02);
+    },
+    hidden() {
+      this.tone(680, 980, 0.06, 'square', 0.07);
+      this.tone(980, 1320, 0.09, 'square', 0.06, 0.05);
+    },
+    crumble() { this.noise(0.14, 0.10, 650); this.tone(180, 95, 0.12, 'sawtooth', 0.06); },
+    gravity() {
+      this.tone(520, 200, 0.18, 'sine', 0.12);
+      this.tone(260, 780, 0.22, 'triangle', 0.09, 0.04);
+    },
+    die() {
+      this.noise(0.22, 0.16, 900);
+      this.tone(230, 55, 0.28, 'sawtooth', 0.14);
+    },
+    fakeGoal() {
+      this.noise(0.42, 0.24, 1500);
+      this.tone(440, 95, 0.34, 'sawtooth', 0.15);
+      this.tone(330, 70, 0.36, 'square', 0.12, 0.05);
+    },
+    tick() { this.tone(900, 900, 0.03, 'triangle', 0.05); },
+    stamp() {
+      this.noise(0.12, 0.18, 420);
+      this.tone(150, 55, 0.18, 'triangle', 0.2);
+    },
+    clear() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        this.tone(n, n * 1.01, 0.22, 'triangle', 0.13, i * 0.085);
+        this.tone(n * 2, n * 2, 0.16, 'sine', 0.05, i * 0.085 + 0.02);
+      });
+    }
+  };
+
+  // ===== URL エンコード／デコード（完全サーバー不要） =====
+  function encodeStageToUrl(grid, title, deaths) {
+    // 40タイルを 4bit ずつ 20バイト にパック
+    const bytes = new Uint8Array(20);
+    for (let i = 0; i < 20; i++) {
+      const hi = grid[i * 2] & 0x0f;
+      const lo = grid[i * 2 + 1] & 0x0f;
+      bytes[i] = (hi << 4) | lo;
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const dStr = Math.max(0, Math.min(99999, deaths)).toString(36);
+    const cleanTitle = (title || '無題の鬼畜面').trim().slice(0, 12);
+    let base = 'https://example.com/';
+    try {
+      const u = new URL(window.location.href);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        base = u.origin + u.pathname;
+      } else {
+        base = window.location.href.split('?')[0].split('#')[0];
+      }
+    } catch (_) {}
+    return `${base}?g=1.${b64}.${dStr}&t=${encodeURIComponent(cleanTitle)}`;
+  }
+
+  function decodeStageFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('g');
+      if (!raw) return null;
+      const parts = raw.split('.');
+      if (parts.length < 3 || parts[0] !== '1') return null;
+      let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      if (bin.length !== 20) return null;
+      const grid = new Uint8Array(COLS * ROWS);
+      let hasStart = false, hasGoal = false;
+      for (let i = 0; i < 20; i++) {
+        const byte = bin.charCodeAt(i);
+        const hi = (byte >> 4) & 0x0f;
+        const lo = byte & 0x0f;
+        grid[i * 2] = hi <= 9 ? hi : 0;
+        grid[i * 2 + 1] = lo <= 9 ? lo : 0;
+      }
+      for (let i = 0; i < grid.length; i++) {
+        if (grid[i] === T.START) hasStart = true;
+        if (grid[i] === T.GOAL) hasGoal = true;
+      }
+      if (!hasStart || !hasGoal) return null;
+      const authorDeaths = parseInt(parts[2], 36) || 0;
+      const title = (params.get('t') || '謎の挑戦状').slice(0, 12);
+      return { grid, authorDeaths, name: title, id: 'url' };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ===== ゲーム状態 =====
+  const state = {
+    mode: 'play', // 'play' | 'edit'
+    subMode: 'preset', // 'preset' | 'challenge' | 'verify'
+    currentPresetIdx: 0,
+    clearedPresets: new Set(),
+
+    // 現在プレイ中のデータ
+    activeName: PRESET_STAGES[0].name,
+    activeAuthorDeaths: PRESET_STAGES[0].authorDeaths,
+    activeGrid: new Uint8Array(PRESET_STAGES[0].grid),
+
+    // エディタ用データ
+    editorGrid: new Uint8Array(PRESET_STAGES[0].grid),
+    editorTool: T.BLOCK,
+    editorVerified: false,
+    editorClearDeaths: 0,
+    editorShareUrl: '',
+    isPainting: false,
+    paintValue: T.BLOCK,
+    lastPaintedIdx: -1,
+
+    // プレイ実行状態
+    deaths: 0,
+    elapsed: 0,
+    runActive: false,
+    finished: false,
+    paused: false,
+    hitstop: 0,
+    gravDir: 1,
+    gravCooldown: 0,
+    springCooldown: 0,
+    deathFlash: 0,
+    clearSlowTimer: 0,
+
+    // ギミック動的状態
+    revealed: new Uint8Array(COLS * ROWS),
+    fallTimers: new Float32Array(COLS * ROWS),
+    fallBroken: new Uint8Array(COLS * ROWS),
+    deathMarks: [], // {x, y, fake}
+    popups: [],     // {x, y, text, color, life, maxLife, scale}
+    particles: [],  // {x, y, vx, vy, size, color, life, maxLife, shape, rot, vrot, grav}
+    ripples: [],    // {x, y, r, maxR, color, life, maxLife}
+
+    // プレイヤー
+    p: {
+      x: 15, y: 382, vx: 0, vy: 0,
+      w: PLAYER_W, h: PLAYER_H,
+      facing: 1,
+      grounded: false,
+      coyote: 0,
+      jumpBuf: 0,
+      scaleX: 1, scaleY: 1,
+      alive: true,
+      respawnTimer: 0,
+      trail: []
+    },
+
+    // 入力
+    input: { left: false, right: false, jumpDown: false },
+
+    // 直近クリア情報（結果カード・X共有用）
+    lastResult: null,
+    springAnim: new Float32Array(COLS * ROWS),
+    clock: 0
+  };
+
+  // DOM 参照
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const canvasFrame = $('canvas-frame');
+  const stageViewport = $('stage-viewport');
+  const tabPlay = $('tab-play');
+  const tabEdit = $('tab-edit');
+  const btnMute = $('btn-mute');
+  const iconSoundOn = $('icon-sound-on');
+  const iconSoundOff = $('icon-sound-off');
+  const hudBar = $('hud-bar');
+  const hudLabel = $('hud-label');
+  const hudStageName = $('hud-stage-name');
+  const deathWrap = $('death-wrap');
+  const deathCountEl = $('death-count');
+  const timerVal = $('timer-val');
+  const stageStrip = $('stage-strip');
+  const editorMeta = $('editor-meta');
+  const stageTitleInput = $('stage-title-input');
+  const verifyBadge = $('verify-badge');
+  const controlsPlay = $('controls-play');
+  const controlsEditor = $('controls-editor');
+  const paletteGrid = $('palette-grid');
+  const canvasChip = $('canvas-chip');
+  const btnVerifyPlay = $('btn-verify-play');
+
+  // ===== Canvas リサイズ（スマホ縦画面最適化） =====
+  function resizeCanvas() {
+    const vpRect = stageViewport.getBoundingClientRect();
+    const availW = Math.max(180, vpRect.width - 14);
+    const availH = Math.max(240, vpRect.height - 14);
+    const aspect = COLS / ROWS; // 5/8 = 0.625
+    let cssW = availW;
+    let cssH = cssW / aspect;
+    if (cssH > availH) {
+      cssH = availH;
+      cssW = cssH * aspect;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.style.width = `${Math.floor(cssW)}px`;
+    canvas.style.height = `${Math.floor(cssH)}px`;
+    canvas.width = Math.round(LOGICAL_W * dpr);
+    canvas.height = Math.round(LOGICAL_H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // ===== ヘルパー =====
+  function drawRoundRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  function findTile(grid, type) {
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i] === type) {
+        return { c: i % COLS, r: Math.floor(i / COLS) };
+      }
+    }
+    return null;
+  }
+
+  function spawnParticles(x, y, count, opts = {}) {
+    const colors = opts.colors || ['#2cf2ff', '#ff3f81', '#ffd447'];
+    for (let i = 0; i < count; i++) {
+      const ang = opts.dir !== undefined
+        ? opts.dir + (Math.random() - 0.5) * (opts.spread ?? Math.PI * 2)
+        : Math.random() * Math.PI * 2;
+      const spd = (opts.minSpd ?? 70) + Math.random() * ((opts.maxSpd ?? 290) - (opts.minSpd ?? 70));
+      state.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + (opts.vyBias ?? 0),
+        size: (opts.minSize ?? 3.5) + Math.random() * ((opts.maxSize ?? 7) - (opts.minSize ?? 3.5)),
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 0,
+        maxLife: (opts.minLife ?? 0.35) + Math.random() * ((opts.maxLife ?? 0.85) - (opts.minLife ?? 0.35)),
+        shape: opts.shape || (Math.random() < 0.5 ? 'rect' : 'circle'),
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 12,
+        grav: opts.grav ?? 520
+      });
+    }
+  }
+
+  function spawnRipple(x, y, color = '#2cf2ff', maxR = 54) {
+    state.ripples.push({ x, y, r: 4, maxR, color, life: 0, maxLife: 0.36 });
+  }
+
+  function spawnPopup(x, y, text, color = '#ffd447', scale = 1) {
+    state.popups.push({ x, y, text, color, life: 0, maxLife: 0.95, scale });
+  }
+
+  function triggerShake() {
+    canvasFrame.classList.remove('shake');
+    void canvasFrame.offsetWidth;
+    canvasFrame.classList.add('shake');
+  }
+
+  function popDeathCounter() {
+    deathWrap.classList.remove('pop');
+    void deathWrap.offsetWidth;
+    deathWrap.classList.add('pop');
+    setTimeout(() => deathWrap.classList.remove('pop'), 180);
+  }
+
+  // ===== ステージ初期化／リスポーン =====
+  function loadPlayStage(grid, name, subMode, authorDeaths = 0) {
+    state.activeGrid = new Uint8Array(grid);
+    state.activeName = name;
+    state.subMode = subMode;
+    state.activeAuthorDeaths = authorDeaths;
+    state.deaths = 0;
+    state.elapsed = 0;
+    state.runActive = true;
+    state.finished = false;
+    state.paused = false;
+    state.clearSlowTimer = 0;
+    state.deathMarks = [];
+    state.particles = [];
+    state.popups = [];
+    state.ripples = [];
+    deathCountEl.textContent = '0';
+    timerVal.textContent = '00.0s';
+    resetAttempt(true);
+    updateHudText();
+    renderStageStrip();
+  }
+
+  function resetAttempt(initial = false) {
+    state.revealed.fill(0);
+    state.fallTimers.fill(0);
+    state.fallBroken.fill(0);
+    state.springAnim.fill(0);
+    state.gravDir = 1;
+    state.gravCooldown = 0;
+    state.springCooldown = 0;
+    state.hitstop = 0;
+    document.body.classList.remove('grav-flipped');
+
+    const sp = findTile(state.activeGrid, T.START) || { c: 0, r: 6 };
+    const p = state.p;
+    p.x = sp.c * TILE + (TILE - p.w) / 2;
+    p.y = (sp.r + 1) * TILE - p.h;
+    p.vx = 0;
+    p.vy = 0;
+    p.grounded = false;
+    p.coyote = 0;
+    p.jumpBuf = 0;
+    p.scaleX = initial ? 1 : 0.72;
+    p.scaleY = initial ? 1 : 1.32;
+    p.alive = true;
+    p.respawnTimer = 0;
+    p.trail = [];
+    p.facing = 1;
+    spawnRipple(p.x + p.w / 2, p.y + p.h / 2, '#2cf2ff', 42);
+  }
+
+  function updateHudText() {
+    hudStageName.textContent = state.activeName;
+    hudLabel.className = 'hud-stage-label';
+    if (state.subMode === 'verify') {
+      hudLabel.classList.add('verify');
+      hudLabel.textContent = '★ 公開テスト（1回クリアで認証）';
+    } else if (state.subMode === 'challenge') {
+      hudLabel.classList.add('challenge');
+      hudLabel.textContent = `挑戦状｜作者 ${state.activeAuthorDeaths}回`;
+    } else {
+      hudLabel.textContent = `STAGE ${state.currentPresetIdx + 1}｜目安 ${state.activeAuthorDeaths}回`;
+    }
+  }
+
+  // ===== モード切替 =====
+  function setMode(nextMode) {
+    AudioEngine.init();
+    AudioEngine.tap();
+    state.mode = nextMode;
+    const isEdit = nextMode === 'edit';
+
+    tabPlay.classList.toggle('active', !isEdit);
+    tabEdit.classList.toggle('active', isEdit);
+    hudBar.classList.toggle('hidden', isEdit);
+    stageStrip.classList.toggle('hidden', isEdit);
+    editorMeta.classList.toggle('visible', isEdit);
+    controlsPlay.classList.toggle('hidden-mode', isEdit);
+    controlsEditor.classList.toggle('visible', isEdit);
+    canvasFrame.classList.toggle('editor-mode', isEdit);
+    canvasChip.classList.toggle('show', isEdit);
+    document.body.classList.remove('grav-flipped');
+
+    if (isEdit) {
+      state.paused = true;
+      state.input.left = false;
+      state.input.right = false;
+      state.input.jumpDown = false;
+      updateVerifyUI();
+    } else {
+      state.paused = false;
+      if (state.subMode === 'verify') {
+        const pStage = PRESET_STAGES[state.currentPresetIdx];
+        loadPlayStage(pStage.grid, pStage.name, 'preset', pStage.authorDeaths);
+      }
+    }
+    requestAnimationFrame(resizeCanvas);
+  }
+
+  function updateVerifyUI() {
+    if (state.editorVerified) {
+      verifyBadge.textContent = `認証済(${state.editorClearDeaths}回)`;
+      verifyBadge.classList.add('ok');
+      btnVerifyPlay.classList.add('btn-share-ready');
+      btnVerifyPlay.textContent = '🔗 公開URLをコピー／再テスト';
+    } else {
+      verifyBadge.textContent = '未クリア認証';
+      verifyBadge.classList.remove('ok');
+      btnVerifyPlay.classList.remove('btn-share-ready');
+      btnVerifyPlay.textContent = '▶ クリアして公開URL発行';
+    }
+  }
+
+  // ===== UI構築 =====
+  function renderStageStrip() {
+    stageStrip.innerHTML = '';
+    if (state.subMode === 'challenge') {
+      const ch = document.createElement('button');
+      ch.type = 'button';
+      ch.className = 'stage-chip active';
+      ch.textContent = '挑戦状プレイ中';
+      stageStrip.appendChild(ch);
+    }
+    PRESET_STAGES.forEach((st, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stage-chip' +
+        (state.subMode === 'preset' && state.currentPresetIdx === idx ? ' active' : '') +
+        (state.clearedPresets.has(st.id) ? ' cleared' : '');
+      b.textContent = `${idx + 1}. ${st.name}`;
+      b.addEventListener('click', () => {
+        AudioEngine.init();
+        AudioEngine.tap();
+        state.currentPresetIdx = idx;
+        loadPlayStage(st.grid, st.name, 'preset', st.authorDeaths);
+      });
+      stageStrip.appendChild(b);
+    });
+  }
+
+  function renderPalette() {
+    paletteGrid.innerHTML = '';
+    PALETTE.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile-btn' + (state.editorTool === item.id ? ' active' : '');
+      btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24">${item.svg}</svg><span>${item.label}</span>`;
+      btn.addEventListener('click', () => {
+        AudioEngine.init();
+        AudioEngine.tap();
+        state.editorTool = item.id;
+        paletteGrid.querySelectorAll('.tile-btn').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+      });
+      paletteGrid.appendChild(btn);
+    });
+  }
+
+  // ===== エディタ配置処理 =====
+  function getGridCellFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const c = Math.floor(x * COLS);
+    const r = Math.floor(y * ROWS);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+    return { c, r, idx: r * COLS + c };
+  }
+
+  function applyEditorCell(idx, val) {
+    const cur = state.editorGrid[idx];
+    if (cur === val) return;
+    // 開始と本物ゴールは必ず1個ずつ保持
+    if ((cur === T.START || cur === T.GOAL) && val !== cur) {
+      if (val !== T.START && val !== T.GOAL) {
+        showToast(cur === T.START ? 'スタートは移動させてね' : '本物ゴールは移動させてね');
+        return;
+      }
+    }
+    if (val === T.START || val === T.GOAL) {
+      for (let i = 0; i < state.editorGrid.length; i++) {
+        if (state.editorGrid[i] === val) state.editorGrid[i] = T.EMPTY;
+      }
+    }
+    state.editorGrid[idx] = val;
+    if (state.editorVerified) {
+      state.editorVerified = false;
+      updateVerifyUI();
+    }
+    const cx = (idx % COLS) * TILE + TILE / 2;
+    const cy = Math.floor(idx / COLS) * TILE + TILE / 2;
+    spawnRipple(cx, cy, val === T.EMPTY ? '#a6b0d8' : '#ffd447', 34);
+    if (val === T.EMPTY) AudioEngine.erase();
+    else AudioEngine.place();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'edit') return;
+    AudioEngine.init();
+    const cell = getGridCellFromEvent(e);
+    if (!cell) return;
+    canvas.setPointerCapture(e.pointerId);
+    state.isPainting = true;
+    const cur = state.editorGrid[cell.idx];
+    if (state.editorTool !== T.EMPTY && state.editorTool !== T.START && state.editorTool !== T.GOAL && cur === state.editorTool) {
+      state.paintValue = T.EMPTY;
+    } else {
+      state.paintValue = state.editorTool;
+    }
+    state.lastPaintedIdx = cell.idx;
+    applyEditorCell(cell.idx, state.paintValue);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.mode !== 'edit' || !state.isPainting) return;
+    const cell = getGridCellFromEvent(e);
+    if (!cell || cell.idx === state.lastPaintedIdx) return;
+    state.lastPaintedIdx = cell.idx;
+    applyEditorCell(cell.idx, state.paintValue);
+  });
+
+  const stopPaint = () => { state.isPainting = false; state.lastPaintedIdx = -1; };
+  canvas.addEventListener('pointerup', stopPaint);
+  canvas.addEventListener('pointercancel', stopPaint);
+
+  // ===== 物理＆当たり判定 =====
+  function isSolidAt(c, r) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    const idx = r * COLS + c;
+    const t = state.activeGrid[idx];
+    if (t === T.BLOCK || t === T.INVISIBLE) return true;
+    if (t === T.FALL && !state.fallBroken[idx]) return true;
+    return false;
+  }
+
+  function triggerKill(fake = false) {
+    const p = state.p;
+    if (!p.alive || state.finished) return;
+    p.alive = false;
+    p.respawnTimer = fake ? 0.85 : 0.48;
+    state.deaths += 1;
+    deathCountEl.textContent = String(state.deaths);
+    popDeathCounter();
+    state.hitstop = fake ? 0.14 : 0.06;
+    state.deathFlash = fake ? 0.55 : 0.28;
+    triggerShake();
+
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+    state.deathMarks.push({ x: cx, y: cy, fake });
+    if (state.deathMarks.length > 18) state.deathMarks.shift();
+
+    if (fake) {
+      AudioEngine.fakeGoal();
+      spawnParticles(cx, cy, 42, { colors: ['#ff375f', '#ffd447', '#fff', '#ff7f3f'], minSpd: 90, maxSpd: 420, maxSize: 10 });
+      spawnRipple(cx, cy, '#ff375f', 110);
+      spawnPopup(Math.max(76, Math.min(LOGICAL_W - 76, cx)), Math.max(46, cy - 26), 'ウソでしたーw', '#ff4d7a', 1.25);
+    } else {
+      AudioEngine.die();
+      spawnParticles(cx, cy, 24, { colors: ['#2cf2ff', '#ff3f81', '#fff'], minSpd: 60, maxSpd: 290 });
+      spawnRipple(cx, cy, '#ff3f81', 72);
+      const quips = ['いてっ', 'あっ', '無念', 'ドジ！', 'ドンマイ'];
+      spawnPopup(Math.max(48, Math.min(LOGICAL_W - 48, cx)), Math.max(36, cy - 18), quips[state.deaths % quips.length], '#ff8aa8', 0.92);
+    }
+  }
+
+  function triggerClear() {
+    if (state.finished || !state.p.alive) return;
+    state.finished = true;
+    state.runActive = false;
+    state.clearSlowTimer = 0.72;
+    AudioEngine.clear();
+
+    const p = state.p;
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+    spawnRipple(cx, cy, '#ffd447', 125);
+    spawnParticles(cx, cy, 64, {
+      colors: ['#ffd447', '#38f29c', '#2cf2ff', '#ff3f81', '#ffffff'],
+      minSpd: 90, maxSpd: 400, minLife: 0.7, maxLife: 1.5, grav: 290, maxSize: 9
+    });
+    spawnPopup(LOGICAL_W / 2, Math.max(60, cy - 24), 'CLEAR!!', '#ffd447', 1.45);
+
+    if (state.subMode === 'preset') {
+      state.clearedPresets.add(PRESET_STAGES[state.currentPresetIdx].id);
+      renderStageStrip();
+    } else if (state.subMode === 'verify') {
+      state.editorVerified = true;
+      state.editorClearDeaths = state.deaths;
+      const title = (stageTitleInput.value || '俺の鬼畜面').trim().slice(0, 12);
+      state.editorShareUrl = encodeStageToUrl(state.editorGrid, title, state.deaths);
+      updateVerifyUI();
+    }
+
+    const rank = computeRank(state.deaths, state.activeAuthorDeaths, state.subMode);
+    const shareUrl = state.subMode === 'verify'
+      ? state.editorShareUrl
+      : encodeStageToUrl(state.activeGrid, state.activeName, state.activeAuthorDeaths);
+
+    state.lastResult = {
+      name: state.activeName,
+      deaths: state.deaths,
+      time: state.elapsed,
+      subMode: state.subMode,
+      authorDeaths: state.activeAuthorDeaths,
+      rank,
+      shareUrl,
+      grid: new Uint8Array(state.activeGrid)
+    };
+
+    setTimeout(() => openResultModal(state.lastResult), 650);
+  }
+
+  function computeRank(deaths, authorDeaths, subMode) {
+    if (subMode === 'verify') {
+      if (deaths === 0) return '一発構築の神';
+      if (deaths <= 3) return '鬼畜職人';
+      if (deaths <= 10) return 'ドSクリエイター';
+      return '自分でも涙目';
+    }
+    if (deaths === 0) return '初見のバケモノ';
+    if (deaths <= authorDeaths) return '作者超えマスター';
+    if (deaths <= 4) return 'ウソ見破り名人';
+    if (deaths <= 10) return '死に覚えの鬼';
+    if (deaths <= 25) return '不屈のゾンビ';
+    return '台パン回避の賢者';
+  }
+
+  function physicsStep(dt) {
+    const p = state.p;
+    if (!p.alive) {
+      p.respawnTimer -= dt;
+      if (p.respawnTimer <= 0) resetAttempt(false);
+      return;
+    }
+    if (state.finished) return;
+
+    state.elapsed += dt;
+    state.gravCooldown = Math.max(0, state.gravCooldown - dt);
+    state.springCooldown = Math.max(0, state.springCooldown - dt);
+
+    // 崩れる床タイマー
+    for (let i = 0; i < state.fallTimers.length; i++) {
+      if (state.fallTimers[i] > 0 && !state.fallBroken[i]) {
+        state.fallTimers[i] += dt;
+        if (state.fallTimers[i] >= FALL_DELAY) {
+          state.fallBroken[i] = 1;
+          const cx = (i % COLS) * TILE + TILE / 2;
+          const cy = Math.floor(i / COLS) * TILE + TILE / 2;
+          AudioEngine.crumble();
+          spawnParticles(cx, cy, 12, { colors: ['#ff7a3b', '#ffd2ad', '#6c2400'], minSpd: 30, maxSpd: 140, grav: 650 });
+        }
+      }
+    }
+
+    // バネ縮小アニメ戻し
+    for (let i = 0; i < state.springAnim.length; i++) {
+      if (state.springAnim[i] > 0) state.springAnim[i] = Math.max(0, state.springAnim[i] - dt * 4.5);
+    }
+
+    // 横移動
+    const dir = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+    p.vx = dir * MOVE_SPEED;
+    if (dir !== 0) p.facing = dir;
+
+    // コヨーテ & ジャンプバッファ
+    if (p.grounded) p.coyote = COYOTE_MAX;
+    else p.coyote = Math.max(0, p.coyote - dt);
+    p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+
+    if (p.jumpBuf > 0 && p.coyote > 0) {
+      p.vy = -state.gravDir * JUMP_VY;
+      p.grounded = false;
+      p.coyote = 0;
+      p.jumpBuf = 0;
+      p.scaleX = 0.72;
+      p.scaleY = 1.32;
+      AudioEngine.jump();
+      const footY = state.gravDir === 1 ? p.y + p.h : p.y;
+      spawnParticles(p.x + p.w / 2, footY, 6, {
+        colors: ['#aefaff', '#fff'],
+        dir: state.gravDir === 1 ? Math.PI / 2 : -Math.PI / 2,
+        spread: 1.5, minSpd: 25, maxSpd: 90, minLife: 0.16, maxLife: 0.3, grav: 0, maxSize: 4
+      });
+    }
+
+    // 重力適用
+    p.vy += state.gravDir * GRAVITY * dt;
+    if (p.vy > MAX_FALL) p.vy = MAX_FALL;
+    if (p.vy < -MAX_FALL) p.vy = -MAX_FALL;
+
+    // --- X軸移動＆衝突 ---
+    p.x += p.vx * dt;
+    if (p.x < 0) { p.x = 0; p.vx = 0; }
+    if (p.x + p.w > LOGICAL_W) { p.x = LOGICAL_W - p.w; p.vx = 0; }
+
+    let minC = Math.max(0, Math.floor(p.x / TILE));
+    let maxC = Math.min(COLS - 1, Math.floor((p.x + p.w - 0.01) / TILE));
+    let minR = Math.max(0, Math.floor(p.y / TILE));
+    let maxR = Math.min(ROWS - 1, Math.floor((p.y + p.h - 0.01) / TILE));
+
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (!isSolidAt(c, r)) continue;
+        const idx = r * COLS + c;
+        revealIfInvisible(idx, c, r);
+        if (p.vx > 0) p.x = c * TILE - p.w;
+        else if (p.vx < 0) p.x = (c + 1) * TILE;
+      }
+    }
+
+    // --- Y軸移動＆衝突 ---
+    const wasGrounded = p.grounded;
+    p.grounded = false;
+    p.y += p.vy * dt;
+
+    // 天井（重力逆側）ガード
+    if (state.gravDir === 1 && p.y < 0) {
+      p.y = 0;
+      if (p.vy < 0) p.vy = 0;
+    } else if (state.gravDir === -1 && p.y + p.h > LOGICAL_H) {
+      p.y = LOGICAL_H - p.h;
+      if (p.vy > 0) p.vy = 0;
+    }
+
+    minC = Math.max(0, Math.floor(p.x / TILE));
+    maxC = Math.min(COLS - 1, Math.floor((p.x + p.w - 0.01) / TILE));
+    minR = Math.max(0, Math.floor(p.y / TILE));
+    maxR = Math.min(ROWS - 1, Math.floor((p.y + p.h - 0.01) / TILE));
+
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (!isSolidAt(c, r)) continue;
+        const idx = r * COLS + c;
+        revealIfInvisible(idx, c, r);
+        if (p.vy > 0) {
+          p.y = r * TILE - p.h;
+          if (state.gravDir === 1) {
+            p.grounded = true;
+            if (!wasGrounded) { p.scaleX = 1.28; p.scaleY = 0.76; }
+            if (state.activeGrid[idx] === T.FALL && state.fallTimers[idx] === 0) {
+              state.fallTimers[idx] = 0.001;
+              AudioEngine.tick();
+            }
+          }
+          p.vy = 0;
+        } else if (p.vy < 0) {
+          p.y = (r + 1) * TILE;
+          if (state.gravDir === -1) {
+            p.grounded = true;
+            if (!wasGrounded) { p.scaleX = 1.28; p.scaleY = 0.76; }
+            if (state.activeGrid[idx] === T.FALL && state.fallTimers[idx] === 0) {
+              state.fallTimers[idx] = 0.001;
+              AudioEngine.tick();
+            }
+          }
+          p.vy = 0;
+        }
+      }
+    }
+
+    // 奈落死（重力方向の画面外）
+    if ((state.gravDir === 1 && p.y > LOGICAL_H + 12) || (state.gravDir === -1 && p.y + p.h < -12)) {
+      triggerKill(false);
+      return;
+    }
+
+    // ギミック接触チェック
+    checkTriggers();
+
+    // ぷにぷに補間 & 残像
+    p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 15);
+    p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 15);
+
+    if (Math.hypot(p.vx, p.vy) > 120 && Math.random() < 0.45) {
+      p.trail.push({ x: p.x + p.w / 2, y: p.y + p.h / 2, life: 0, maxLife: 0.16 });
+      if (p.trail.length > 7) p.trail.shift();
+    }
+  }
+
+  function revealIfInvisible(idx, c, r) {
+    if (state.activeGrid[idx] === T.INVISIBLE && !state.revealed[idx]) {
+      state.revealed[idx] = 1;
+      AudioEngine.hidden();
+      const cx = c * TILE + TILE / 2;
+      const cy = r * TILE + TILE / 2;
+      spawnRipple(cx, cy, '#5df2ff', 48);
+      spawnPopup(cx, cy - 16, '!?', '#ffd447', 1.15);
+      spawnParticles(cx, cy, 10, { colors: ['#5df2ff', '#ffffff', '#ffd447'], minSpd: 40, maxSpd: 140, grav: 120 });
+    }
+  }
+
+  function checkTriggers() {
+    const p = state.p;
+    const pcx = p.x + p.w / 2;
+    const pcy = p.y + p.h / 2;
+
+    const minC = Math.max(0, Math.floor(p.x / TILE));
+    const maxC = Math.min(COLS - 1, Math.floor((p.x + p.w - 0.01) / TILE));
+    const minR = Math.max(0, Math.floor(p.y / TILE));
+    const maxR = Math.min(ROWS - 1, Math.floor((p.y + p.h - 0.01) / TILE));
+
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        const idx = r * COLS + c;
+        const t = state.activeGrid[idx];
+        const tx = c * TILE;
+        const ty = r * TILE;
+
+        if (t === T.SPIKE) {
+          // 少しだけ優しめな当たり判定（中央縮小）
+          if (p.x + p.w > tx + 13 && p.x < tx + TILE - 13 && p.y + p.h > ty + 14 && p.y < ty + TILE - 10) {
+            triggerKill(false);
+            return;
+          }
+        } else if (t === T.SPRING && state.springCooldown <= 0) {
+          if (p.x + p.w > tx + 6 && p.x < tx + TILE - 6 && p.y + p.h > ty + 16 && p.y < ty + TILE - 4) {
+            p.vy = -state.gravDir * SPRING_VY;
+            p.grounded = false;
+            p.scaleX = 0.65;
+            p.scaleY = 1.45;
+            state.springCooldown = 0.16;
+            state.springAnim[idx] = 1;
+            AudioEngine.spring();
+            spawnRipple(tx + TILE / 2, ty + TILE / 2, '#ffd447', 58);
+            spawnParticles(tx + TILE / 2, ty + TILE / 2, 14, { colors: ['#ffd447', '#fff'], minSpd: 60, maxSpd: 210, grav: 150 });
+          }
+        } else if (t === T.GRAVITY && state.gravCooldown <= 0) {
+          const dist = Math.hypot(pcx - (tx + TILE / 2), pcy - (ty + TILE / 2));
+          if (dist < 28) {
+            state.gravDir *= -1;
+            state.gravCooldown = 0.48;
+            p.vy = state.gravDir * 140;
+            p.grounded = false;
+            p.scaleX = 1.3;
+            p.scaleY = 0.72;
+            document.body.classList.toggle('grav-flipped', state.gravDir === -1);
+            AudioEngine.gravity();
+            spawnRipple(tx + TILE / 2, ty + TILE / 2, '#c87cff', 72);
+            spawnPopup(tx + TILE / 2, ty + 12, state.gravDir === -1 ? '↑ 重力反転！' : '↓ 通常重力', '#e5baff', 0.95);
+            spawnParticles(tx + TILE / 2, ty + TILE / 2, 18, { colors: ['#b45cff', '#2cf2ff', '#fff'], minSpd: 50, maxSpd: 220, grav: 0 });
+          }
+        } else if (t === T.FAKE_GOAL) {
+          if (p.x + p.w > tx + 10 && p.x < tx + TILE - 10 && p.y + p.h > ty + 10 && p.y < ty + TILE - 8) {
+            triggerKill(true);
+            return;
+          }
+        } else if (t === T.GOAL) {
+          if (p.x + p.w > tx + 8 && p.x < tx + TILE - 8 && p.y + p.h > ty + 8 && p.y < ty + TILE - 6) {
+            triggerClear();
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  // ===== メインループ =====
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    let rawDt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (rawDt > 0.05) rawDt = 0.05;
+    state.clock += rawDt;
+
+    if (state.mode === 'play' && !state.paused) {
+      if (state.deathFlash > 0) state.deathFlash = Math.max(0, state.deathFlash - rawDt * 1.9);
+
+      if (state.hitstop > 0) {
+        state.hitstop -= rawDt;
+      } else {
+        const speedMult = state.clearSlowTimer > 0 ? 0.35 : 1;
+        if (state.clearSlowTimer > 0) state.clearSlowTimer -= rawDt;
+        let rem = rawDt * speedMult;
+        while (rem > 0) {
+          const step = Math.min(rem, 0.008);
+          physicsStep(step);
+          rem -= step;
+        }
+      }
+      timerVal.textContent = `${state.elapsed.toFixed(1)}s`;
+    }
+
+    // パーティクル・波紋・ポップアップ更新
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life += rawDt;
+      if (pt.life >= pt.maxLife) { state.particles.splice(i, 1); continue; }
+      pt.vy += pt.grav * rawDt;
+      pt.x += pt.vx * rawDt;
+      pt.y += pt.vy * rawDt;
+      pt.rot += pt.vrot * rawDt;
+    }
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const rp = state.ripples[i];
+      rp.life += rawDt;
+      if (rp.life >= rp.maxLife) { state.ripples.splice(i, 1); continue; }
+      rp.r = 4 + (rp.maxR - 4) * (1 - Math.pow(1 - rp.life / rp.maxLife, 3));
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pp = state.popups[i];
+      pp.life += rawDt;
+      if (pp.life >= pp.maxLife) { state.popups.splice(i, 1); continue; }
+      pp.y -= 28 * rawDt;
+    }
+    for (let i = state.p.trail.length - 1; i >= 0; i--) {
+      const tr = state.p.trail[i];
+      tr.life += rawDt;
+      if (tr.life >= tr.maxLife) state.p.trail.splice(i, 1);
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ===== 描画処理 =====
+  function renderGridContent(cCtx, grid, isEdit, showFullSecrets = false, time = 0) {
+    // 盤面背景
+    const bgGrad = cCtx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    if (!isEdit && state.gravDir === -1) {
+      bgGrad.addColorStop(0, '#27124a');
+      bgGrad.addColorStop(1, '#120d29');
+    } else {
+      bgGrad.addColorStop(0, '#101433');
+      bgGrad.addColorStop(1, '#0b0e24');
+    }
+    cCtx.fillStyle = bgGrad;
+    cCtx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    // 微妙なガイドグリッド
+    cCtx.strokeStyle = isEdit ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.045)';
+    cCtx.lineWidth = isEdit ? 1.2 : 1;
+    for (let c = 1; c < COLS; c++) {
+      cCtx.beginPath(); cCtx.moveTo(c * TILE, 0); cCtx.lineTo(c * TILE, LOGICAL_H); cCtx.stroke();
+    }
+    for (let r = 1; r < ROWS; r++) {
+      cCtx.beginPath(); cCtx.moveTo(0, r * TILE); cCtx.lineTo(LOGICAL_W, r * TILE); cCtx.stroke();
+    }
+
+    // 重力反転中の縦ストリーク
+    if (!isEdit && state.gravDir === -1) {
+      cCtx.strokeStyle = 'rgba(200, 124, 255, 0.18)';
+      cCtx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const sx = ((i * 57 + 19) % LOGICAL_W);
+        const sy = LOGICAL_H - ((time * 240 + i * 95) % (LOGICAL_H + 80));
+        cCtx.beginPath();
+        cCtx.moveTo(sx, sy);
+        cCtx.lineTo(sx, sy + 36);
+        cCtx.stroke();
+      }
+    }
+
+    // 死亡痕（死に覚えガイド）
+    if (!isEdit && !showFullSecrets) {
+      for (const m of state.deathMarks) {
+        cCtx.save();
+        cCtx.translate(m.x, m.y);
+        cCtx.strokeStyle = m.fake ? 'rgba(255, 212, 71, 0.35)' : 'rgba(255, 63, 129, 0.28)';
+        cCtx.lineWidth = 3;
+        cCtx.lineCap = 'round';
+        cCtx.beginPath();
+        cCtx.moveTo(-8, -8); cCtx.lineTo(8, 8);
+        cCtx.moveTo(8, -8); cCtx.lineTo(-8, 8);
+        cCtx.stroke();
+        cCtx.restore();
+      }
+    }
+
+    // タイル描画
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        const t = grid[idx];
+        if (t === T.EMPTY) continue;
+        const x = c * TILE;
+        const y = r * TILE;
+
+        if (t === T.BLOCK) {
+          drawBlockTile(cCtx, x, y);
+        } else if (t === T.FALL) {
+          if (!isEdit && !showFullSecrets && state.fallBroken[idx]) continue;
+          const shake = (!isEdit && state.fallTimers[idx] > 0) ? (Math.random() - 0.5) * 6 : 0;
+          const warn = (!isEdit && state.fallTimers[idx] > 0) ? state.fallTimers[idx] / FALL_DELAY : 0;
+          drawFallTile(cCtx, x + shake, y, warn);
+        } else if (t === T.INVISIBLE) {
+          if (isEdit || showFullSecrets) {
+            drawInvisibleTile(cCtx, x, y, true);
+          } else if (state.revealed[idx]) {
+            drawInvisibleTile(cCtx, x, y, false);
+          }
+        } else if (t === T.SPIKE) {
+          const hasFloor = r + 1 < ROWS && (grid[(r + 1) * COLS + c] === T.BLOCK || grid[(r + 1) * COLS + c] === T.FALL);
+          const hasCeil = r - 1 >= 0 && grid[(r - 1) * COLS + c] === T.BLOCK;
+          drawSpikeTile(cCtx, x, y, hasCeil && !hasFloor ? 'down' : (hasFloor ? 'up' : 'all'), time);
+        } else if (t === T.SPRING) {
+          const comp = isEdit ? 0 : state.springAnim[idx];
+          drawSpringTile(cCtx, x, y, comp);
+        } else if (t === T.GRAVITY) {
+          drawGravityTile(cCtx, x, y, time);
+        } else if (t === T.GOAL) {
+          drawGoalTile(cCtx, x, y, time, false, isEdit);
+        } else if (t === T.FAKE_GOAL) {
+          drawGoalTile(cCtx, x, y, time, true, isEdit);
+        } else if (t === T.START) {
+          if (isEdit || showFullSecrets) {
+            drawStartMarker(cCtx, x, y);
+          }
+        }
+      }
+    }
+  }
+
+  function drawBlockTile(c, x, y) {
+    const g = c.createLinearGradient(x, y, x, y + TILE);
+    g.addColorStop(0, '#5a78ff');
+    g.addColorStop(1, '#293891');
+    drawRoundRect(c, x + 2, y + 2, TILE - 4, TILE - 4, 10);
+    c.fillStyle = g;
+    c.fill();
+
+    // 上部ハイライト
+    c.fillStyle = 'rgba(255,255,255,0.28)';
+    drawRoundRect(c, x + 5, y + 5, TILE - 10, 10, 5);
+    c.fill();
+
+    // 枠とレンガ線
+    c.strokeStyle = 'rgba(173, 196, 255, 0.55)';
+    c.lineWidth = 1.6;
+    drawRoundRect(c, x + 2.5, y + 2.5, TILE - 5, TILE - 5, 10);
+    c.stroke();
+
+    c.fillStyle = 'rgba(10, 14, 48, 0.22)';
+    c.fillRect(x + 6, y + 31, TILE - 12, 2.5);
+    c.fillRect(x + 29, y + 32, 2.5, TILE - 38);
+  }
+
+  function drawFallTile(c, x, y, warn) {
+    const g = c.createLinearGradient(x, y, x, y + TILE);
+    if (warn > 0) {
+      g.addColorStop(0, '#ff4d6d');
+      g.addColorStop(1, '#9e1932');
+    } else {
+      g.addColorStop(0, '#ff9852');
+      g.addColorStop(1, '#b84214');
+    }
+    drawRoundRect(c, x + 2, y + 2, TILE - 4, TILE - 4, 10);
+    c.fillStyle = g;
+    c.fill();
+    c.strokeStyle = warn > 0 ? '#ffd4dc' : 'rgba(255, 224, 190, 0.6)';
+    c.lineWidth = 1.6;
+    c.stroke();
+
+    // ヒビ模様
+    c.strokeStyle = 'rgba(42, 10, 0, 0.65)';
+    c.lineWidth = 2.6;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(x + 22, y + 5);
+    c.lineTo(x + 28, y + 22);
+    c.lineTo(x + 19, y + 36);
+    c.lineTo(x + 31, y + 54);
+    c.moveTo(x + 28, y + 22);
+    c.lineTo(x + 42, y + 30);
+    c.stroke();
+  }
+
+  function drawInvisibleTile(c, x, y, ghost) {
+    c.save();
+    if (ghost) {
+      c.fillStyle = 'rgba(93, 242, 255, 0.14)';
+      c.strokeStyle = 'rgba(93, 242, 255, 0.8)';
+      c.setLineDash([5, 4]);
+      c.lineWidth = 2;
+      drawRoundRect(c, x + 4, y + 4, TILE - 8, TILE - 8, 9);
+      c.fill();
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#5df2ff';
+      c.font = '900 22px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('?', x + TILE / 2, y + TILE / 2 + 1);
+    } else {
+      const g = c.createLinearGradient(x, y, x, y + TILE);
+      g.addColorStop(0, '#72f7ff');
+      g.addColorStop(1, '#1d9bbf');
+      drawRoundRect(c, x + 2, y + 2, TILE - 4, TILE - 4, 10);
+      c.fillStyle = g;
+      c.fill();
+      c.strokeStyle = '#d4fdff';
+      c.lineWidth = 2;
+      c.stroke();
+      c.fillStyle = '#072a36';
+      c.font = '900 26px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('!', x + TILE / 2, y + TILE / 2 + 1);
+    }
+    c.restore();
+  }
+
+  function drawSpikeTile(c, x, y, dir, time) {
+    c.save();
+    const glow = 0.55 + Math.sin(time * 6) * 0.25;
+    c.shadowColor = `rgba(255, 55, 95, ${glow})`;
+    c.shadowBlur = 10;
+
+    const grad = c.createLinearGradient(x, y, x, y + TILE);
+    grad.addColorStop(0, '#ff85a8');
+    grad.addColorStop(0.55, '#ff2d63');
+    grad.addColorStop(1, '#9e0e35');
+    c.fillStyle = grad;
+
+    if (dir === 'up') {
+      for (let i = 0; i < 2; i++) {
+        const bx = x + 4 + i * 26;
+        c.beginPath();
+        c.moveTo(bx, y + TILE - 2);
+        c.lineTo(bx + 13, y + 10);
+        c.lineTo(bx + 26, y + TILE - 2);
+        c.closePath();
+        c.fill();
+      }
+      c.fillStyle = '#ffd1df';
+      c.fillRect(x + 2, y + TILE - 7, TILE - 4, 5);
+    } else if (dir === 'down') {
+      for (let i = 0; i < 2; i++) {
+        const bx = x + 4 + i * 26;
+        c.beginPath();
+        c.moveTo(bx, y + 2);
+        c.lineTo(bx + 13, y + TILE - 10);
+        c.lineTo(bx + 26, y + 2);
+        c.closePath();
+        c.fill();
+      }
+      c.fillStyle = '#ffd1df';
+      c.fillRect(x + 2, y + 2, TILE - 4, 5);
+    } else {
+      // 四方トゲ星型
+      const cx = x + TILE / 2;
+      const cy = y + TILE / 2;
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + time * 0.4;
+        const rad = i % 2 === 0 ? 25 : 11;
+        const px = cx + Math.cos(a) * rad;
+        const py = cy + Math.sin(a) * rad;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function drawSpringTile(c, x, y, comp) {
+    const squeeze = comp * 16;
+    const base = y + TILE - 4;
+    const top = y + 20 + squeeze;
+
+    // コイルバネ
+    c.strokeStyle = '#d5e0ff';
+    c.lineWidth = 4.5;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(x + 14, base);
+    c.lineTo(x + TILE - 14, base - (base - top) * 0.35);
+    c.lineTo(x + 14, base - (base - top) * 0.68);
+    c.lineTo(x + TILE - 14, top + 6);
+    c.stroke();
+
+    // 天板
+    const g = c.createLinearGradient(x, top, x, top + 14);
+    g.addColorStop(0, '#ffe866');
+    g.addColorStop(1, '#ff9d00');
+    drawRoundRect(c, x + 6, top - 4, TILE - 12, 14, 7);
+    c.fillStyle = g;
+    c.fill();
+    c.strokeStyle = '#fff7cc';
+    c.lineWidth = 1.6;
+    c.stroke();
+
+    // 土台
+    drawRoundRect(c, x + 8, base - 4, TILE - 16, 6, 3);
+    c.fillStyle = '#3c4575';
+    c.fill();
+  }
+
+  function drawGravityTile(c, x, y, time) {
+    const cx = x + TILE / 2;
+    const cy = y + TILE / 2;
+    c.save();
+    c.translate(cx, cy);
+
+    const pulse = 1 + Math.sin(time * 5) * 0.08;
+    c.scale(pulse, pulse);
+
+    const rg = c.createRadialGradient(0, 0, 4, 0, 0, 26);
+    rg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    rg.addColorStop(0.35, 'rgba(180, 92, 255, 0.9)');
+    rg.addColorStop(1, 'rgba(180, 92, 255, 0)');
+    c.fillStyle = rg;
+    c.beginPath();
+    c.arc(0, 0, 26, 0, Math.PI * 2);
+    c.fill();
+
+    c.rotate(time * 2.4);
+    c.strokeStyle = '#7bf5ff';
+    c.lineWidth = 3;
+    c.setLineDash([12, 7]);
+    c.beginPath();
+    c.arc(0, 0, 19, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
+
+    c.rotate(-time * 2.4);
+    c.fillStyle = '#fff';
+    c.strokeStyle = '#fff';
+    c.lineWidth = 2.6;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-6, 9); c.lineTo(-6, -9);
+    c.moveTo(-11, -4); c.lineTo(-6, -9); c.lineTo(-1, -4);
+    c.moveTo(6, -9); c.lineTo(6, 9);
+    c.moveTo(1, 4); c.lineTo(6, 9); c.lineTo(11, 4);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawGoalTile(c, x, y, time, isFake, isEdit) {
+    const cx = x + TILE / 2;
+    const cy = y + TILE / 2;
+    const bob = isFake
+      ? Math.sin(time * 4.5) * 3 + (Math.sin(time * 31) > 0.92 ? 1.5 : 0)
+      : Math.sin(time * 4) * 3;
+
+    c.save();
+    c.translate(cx, cy + bob);
+
+    // オーラ
+    const rg = c.createRadialGradient(0, 0, 4, 0, 0, 28);
+    if (isFake) {
+      rg.addColorStop(0, 'rgba(255, 224, 92, 0.52)');
+      rg.addColorStop(1, 'rgba(255, 92, 122, 0)');
+    } else {
+      rg.addColorStop(0, 'rgba(255, 232, 102, 0.65)');
+      rg.addColorStop(1, 'rgba(56, 242, 156, 0)');
+    }
+    c.fillStyle = rg;
+    c.beginPath();
+    c.arc(0, 0, 28, 0, Math.PI * 2);
+    c.fill();
+
+    // 王冠本体（本物と瓜二つ、よく見ると中央宝石だけ怪しい！）
+    const cg = c.createLinearGradient(-20, -14, 20, 14);
+    cg.addColorStop(0, '#fff299');
+    cg.addColorStop(0.5, '#ffd447');
+    cg.addColorStop(1, '#e69500');
+    c.fillStyle = cg;
+    c.strokeStyle = '#fff9d6';
+    c.lineWidth = 2;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-19, 14);
+    c.lineTo(-22, -9);
+    c.lineTo(-9, 1);
+    c.lineTo(0, -15);
+    c.lineTo(9, 1);
+    c.lineTo(22, -9);
+    c.lineTo(19, 14);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // 中央の宝石（本物はエメラルド、偽物はごく控えめな赤み）
+    c.fillStyle = isFake ? '#ff5c7c' : '#26e896';
+    c.beginPath();
+    c.arc(0, 5, 4.4, 0, Math.PI * 2);
+    c.fill();
+
+    // 台座
+    drawRoundRect(c, -19, 11, 38, 6, 3);
+    c.fillStyle = '#fff2b0';
+    c.fill();
+
+    // エディタ表示時のみ識別バッジ
+    if (isEdit && isFake) {
+      drawRoundRect(c, -13, -27, 26, 15, 5);
+      c.fillStyle = '#ff2957';
+      c.fill();
+      c.fillStyle = '#fff';
+      c.font = '900 10px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('偽', 0, -19.5);
+    } else if (isEdit && !isFake) {
+      drawRoundRect(c, -13, -27, 26, 15, 5);
+      c.fillStyle = '#18b86d';
+      c.fill();
+      c.fillStyle = '#fff';
+      c.font = '900 10px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('本', 0, -19.5);
+    }
+
+    c.restore();
+  }
+
+  function drawStartMarker(c, x, y) {
+    c.save();
+    c.strokeStyle = 'rgba(44, 242, 255, 0.85)';
+    c.lineWidth = 2;
+    c.setLineDash([4, 3]);
+    drawRoundRect(c, x + 10, y + 10, TILE - 20, TILE - 20, 10);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#2cf2ff';
+    c.font = '900 10px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('START', x + TILE / 2, y + TILE / 2);
+    c.restore();
+  }
+
+  function drawPlayer() {
+    const p = state.p;
+    if (!p.alive) return;
+
+    // 残像
+    for (const tr of p.trail) {
+      const a = (1 - tr.life / tr.maxLife) * 0.35;
+      ctx.fillStyle = state.gravDir === -1 ? `rgba(198,125,255,${a})` : `rgba(44,242,255,${a})`;
+      ctx.beginPath();
+      ctx.arc(tr.x, tr.y, 12 * (1 - tr.life / tr.maxLife), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(p.scaleX, p.scaleY * state.gravDir);
+
+    // 発光
+    ctx.shadowColor = state.gravDir === -1 ? 'rgba(198,125,255,0.6)' : 'rgba(44,242,255,0.55)';
+    ctx.shadowBlur = 12;
+
+    const pg = ctx.createLinearGradient(-p.w / 2, -p.h / 2, p.w / 2, p.h / 2);
+    if (state.gravDir === -1) {
+      pg.addColorStop(0, '#e3b0ff');
+      pg.addColorStop(1, '#9b42ff');
+    } else {
+      pg.addColorStop(0, '#a3fcff');
+      pg.addColorStop(1, '#00b4d8');
+    }
+    drawRoundRect(ctx, -p.w / 2, -p.h / 2, p.w, p.h, 11);
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 頭のツヤ
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    drawRoundRect(ctx, -p.w / 2 + 5, -p.h / 2 + 4, p.w - 10, 6, 3);
+    ctx.fill();
+
+    // 目（進行方向＋上下速度に連動）
+    const lookX = p.facing * 2.5;
+    const lookY = Math.max(-2.5, Math.min(2.5, p.vy * 0.004 * state.gravDir));
+    [-5.5, 5.5].forEach(ex => {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(ex + lookX * 0.6, -2 + lookY * 0.5, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#091224';
+      ctx.beginPath();
+      ctx.arc(ex + lookX, -2 + lookY, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 小さな口
+    ctx.strokeStyle = '#091224';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (!p.grounded) {
+      ctx.arc(lookX * 0.7, 7, 2.6, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(-3.5 + lookX * 0.5, 6.5);
+      ctx.lineTo(3.5 + lookX * 0.5, 6.5);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function render() {
+    const isEdit = state.mode === 'edit';
+    const grid = isEdit ? state.editorGrid : state.activeGrid;
+    renderGridContent(ctx, grid, isEdit, false, state.clock);
+
+    if (!isEdit) {
+      drawPlayer();
+    }
+
+    // 波紋
+    for (const rp of state.ripples) {
+      const a = 1 - rp.life / rp.maxLife;
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 3 * a + 1;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // パーティクル
+    for (const pt of state.particles) {
+      const a = 1 - pt.life / pt.maxLife;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.fillStyle = pt.color;
+      if (pt.shape === 'rect') {
+        ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.65);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ポップアップテキスト
+    for (const pp of state.popups) {
+      const t = pp.life / pp.maxLife;
+      const a = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      const sc = pp.scale * (t < 0.14 ? 0.5 + (t / 0.14) * 0.65 : 1.0);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(pp.x, pp.y);
+      ctx.scale(sc, sc);
+      ctx.font = '900 18px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(10, 10, 26, 0.9)';
+      ctx.strokeText(pp.text, 0, 0);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, 0, 0);
+      ctx.restore();
+    }
+
+    // 死亡赤フラッシュ
+    if (state.deathFlash > 0) {
+      ctx.fillStyle = `rgba(255, 45, 95, ${state.deathFlash * 0.45})`;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    }
+  }
+
+  // ===== マルチタッチ操作（親指スライド対応） =====
+  const dpadZone = $('dpad-zone');
+  const btnLeft = $('btn-left');
+  const btnRight = $('btn-right');
+  const btnJump = $('btn-jump');
+  const dpadPointers = new Map();
+  const jumpPointers = new Set();
+
+  function syncDpad() {
+    let l = false, r = false;
+    for (const side of dpadPointers.values()) {
+      if (side === 'left') l = true;
+      if (side === 'right') r = true;
+    }
+    state.input.left = l;
+    state.input.right = r;
+    btnLeft.classList.toggle('pressed', l);
+    btnRight.classList.toggle('pressed', r);
+  }
+
+  function updateDpadPointer(e) {
+    const rect = dpadZone.getBoundingClientRect();
+    const mid = rect.left + rect.width / 2;
+    dpadPointers.set(e.pointerId, e.clientX < mid ? 'left' : 'right');
+    syncDpad();
+  }
+
+  dpadZone.addEventListener('pointerdown', (e) => {
+    AudioEngine.init();
+    dpadZone.setPointerCapture(e.pointerId);
+    updateDpadPointer(e);
+  });
+  dpadZone.addEventListener('pointermove', (e) => {
+    if (!dpadPointers.has(e.pointerId)) return;
+    updateDpadPointer(e);
+  });
+  const endDpad = (e) => { dpadPointers.delete(e.pointerId); syncDpad(); };
+  dpadZone.addEventListener('pointerup', endDpad);
+  dpadZone.addEventListener('pointercancel', endDpad);
+
+  btnJump.addEventListener('pointerdown', (e) => {
+    AudioEngine.init();
+    btnJump.setPointerCapture(e.pointerId);
+    jumpPointers.add(e.pointerId);
+    btnJump.classList.add('pressed');
+    if (state.p.alive && !state.finished) {
+      state.p.jumpBuf = JUMP_BUF_MAX;
+    }
+  });
+  const endJump = (e) => {
+    jumpPointers.delete(e.pointerId);
+    btnJump.classList.toggle('pressed', jumpPointers.size > 0);
+  };
+  btnJump.addEventListener('pointerup', endJump);
+  btnJump.addEventListener('pointercancel', endJump);
+
+  // PCキーボード対応
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === stageTitleInput) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.input.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') state.input.right = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (!e.repeat && state.mode === 'play' && state.p.alive && !state.finished) {
+        AudioEngine.init();
+        state.p.jumpBuf = JUMP_BUF_MAX;
+      }
+      if (state.mode === 'play') e.preventDefault();
+    }
+    if (e.code === 'KeyR' && state.mode === 'play' && !state.finished) {
+      resetAttempt(false);
+    }
+    btnLeft.classList.toggle('pressed', state.input.left);
+    btnRight.classList.toggle('pressed', state.input.right);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.input.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') state.input.right = false;
+    btnLeft.classList.toggle('pressed', state.input.left);
+    btnRight.classList.toggle('pressed', state.input.right);
+  });
+
+  // ===== 結果モーダル（溜め＆高速カウントアップ） =====
+  const resultModal = $('result-modal');
+  let countAnimTimer = null;
+
+  function openResultModal(res) {
+    resultModal.classList.add('open');
+    state.paused = true;
+    $('res-kicker').textContent = res.subMode === 'verify' ? 'VERIFIED!! PUBLIC READY' : (res.subMode === 'challenge' ? 'CHALLENGE CLEAR' : 'STAGE CLEAR');
+    $('res-heading').textContent = res.subMode === 'verify' ? 'クリア認証完了！' : 'ウソ判定を突破！';
+    $('res-stage-name').textContent = `「${res.name}」`;
+
+    const compareEl = $('author-compare');
+    if (res.subMode === 'challenge') {
+      compareEl.classList.add('show');
+      if (res.deaths < res.authorDeaths) {
+        compareEl.textContent = `🏆 作者(${res.authorDeaths}回)に勝利！`;
+      } else if (res.deaths === res.authorDeaths) {
+        compareEl.textContent = `🤝 作者(${res.authorDeaths}回)と同記録！`;
+      } else {
+        compareEl.textContent = `作者記録：${res.authorDeaths}回（あと少し！）`;
+      }
+    } else {
+      compareEl.classList.remove('show');
+    }
+
+    const copyBtn = $('btn-copy-stage-url');
+    if (res.subMode === 'verify') {
+      copyBtn.classList.remove('hidden');
+      copyBtn.textContent = '🔗 挑戦状URLをコピーして送りつける';
+      $('btn-res-next').textContent = 'エディタに戻る';
+    } else {
+      copyBtn.classList.remove('hidden');
+      copyBtn.textContent = '🔗 このステージのURLをコピー';
+      $('btn-res-next').textContent = '次のステージ';
+    }
+
+    // 高速カウントアップ演出
+    const dEl = $('res-deaths');
+    const tEl = $('res-time');
+    const drums = $('rank-drums');
+    const stamp = $('rank-stamp');
+    drums.classList.remove('hidden');
+    stamp.classList.remove('stamped');
+    stamp.textContent = '';
+
+    clearInterval(countAnimTimer);
+    let step = 0;
+    const totalSteps = 18;
+    countAnimTimer = setInterval(() => {
+      step++;
+      const ease = 1 - Math.pow(1 - step / totalSteps, 3);
+      dEl.textContent = String(Math.round(res.deaths * ease));
+      tEl.textContent = `${(res.time * ease).toFixed(1)}s`;
+      if (step % 3 === 0) AudioEngine.tick();
+      if (step >= totalSteps) {
+        clearInterval(countAnimTimer);
+        dEl.textContent = String(res.deaths);
+        tEl.textContent = `${res.time.toFixed(1)}s`;
+        // 溜め後に称号スタンプ押印！
+        setTimeout(() => {
+          drums.classList.add('hidden');
+          stamp.textContent = `称号「${res.rank}」`;
+          stamp.classList.add('stamped');
+          AudioEngine.stamp();
+        }, 320);
+      }
+    }, 32);
+  }
+
+  function closeResultModal() {
+    clearInterval(countAnimTimer);
+    resultModal.classList.remove('open');
+    state.paused = false;
+  }
+
+  // ===== 結果カード画像生成（HTML5 Canvas 1080×1350） =====
+  function generateResultCardDataUrl(res) {
+    const W = 1080, H = 1350;
+    const oc = document.createElement('canvas');
+    oc.width = W;
+    oc.height = H;
+    const c = oc.getContext('2d');
+
+    // 背景
+    const bg = c.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0a0b1d');
+    bg.addColorStop(0.5, '#1d1247');
+    bg.addColorStop(1, '#09162e');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 装飾オーブ
+    const orb1 = c.createRadialGradient(180, 180, 10, 180, 180, 420);
+    orb1.addColorStop(0, 'rgba(255, 63, 129, 0.34)');
+    orb1.addColorStop(1, 'rgba(255, 63, 129, 0)');
+    c.fillStyle = orb1; c.fillRect(0, 0, W, H);
+
+    const orb2 = c.createRadialGradient(900, 1100, 10, 900, 1100, 480);
+    orb2.addColorStop(0, 'rgba(44, 242, 255, 0.28)');
+    orb2.addColorStop(1, 'rgba(44, 242, 255, 0)');
+    c.fillStyle = orb2; c.fillRect(0, 0, W, H);
+
+    // 外枠カード
+    drawRoundRect(c, 52, 52, W - 104, H - 104, 48);
+    c.fillStyle = 'rgba(18, 20, 48, 0.78)';
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = 'rgba(255,255,255,0.22)';
+    c.stroke();
+
+    // 上部バッジ
+    drawRoundRect(c, W / 2 - 220, 104, 440, 66, 33);
+    const pillG = c.createLinearGradient(W / 2 - 220, 0, W / 2 + 220, 0);
+    pillG.addColorStop(0, '#ff3f81');
+    pillG.addColorStop(1, '#ff7f3f');
+    c.fillStyle = pillG;
+    c.fill();
+    c.fillStyle = '#fff';
+    c.font = '900 32px "Hiragino Kaku Gothic ProN", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('ウソ判定メーカー 5×8', W / 2, 138);
+
+    // タイトル
+    c.fillStyle = '#ffffff';
+    c.font = '900 58px "Hiragino Kaku Gothic ProN", sans-serif';
+    c.fillText(res.subMode === 'verify' ? '自作ステージ認証！' : 'STAGE CLEAR!!', W / 2, 242);
+
+    c.fillStyle = '#a8b7ea';
+    c.font = '800 34px "Hiragino Kaku Gothic ProN", sans-serif';
+    c.fillText(`「${res.name}」`, W / 2, 304);
+
+    // ステージミニマップ（透明ブロックや偽判定バッジはネタバレ防止で伏せ表示）
+    const mapW = 300 * 1.15;
+    const mapH = 480 * 1.15;
+    const mx = (W - mapW) / 2;
+    const my = 352;
+    drawRoundRect(c, mx - 14, my - 14, mapW + 28, mapH + 28, 28);
+    const fGrad = c.createLinearGradient(mx, my, mx + mapW, my + mapH);
+    fGrad.addColorStop(0, '#2cf2ff');
+    fGrad.addColorStop(1, '#ff3f81');
+    c.fillStyle = fGrad;
+    c.fill();
+
+    c.save();
+    drawRoundRect(c, mx, my, mapW, mapH, 18);
+    c.clip();
+    c.translate(mx, my);
+    c.scale(1.15, 1.15);
+    renderGridContent(c, res.grid, false, false, 0);
+    c.restore();
+
+    // スタッツボックス
+    const by = 948;
+    // 左：死亡回数
+    drawRoundRect(c, 110, by, 410, 146, 26);
+    c.fillStyle = 'rgba(255, 63, 129, 0.16)';
+    c.fill();
+    c.strokeStyle = 'rgba(255, 63, 129, 0.65)';
+    c.lineWidth = 3;
+    c.stroke();
+    c.fillStyle = '#ff9bb8';
+    c.font = '800 24px sans-serif';
+    c.fillText('死亡回数', 315, by + 40);
+    c.fillStyle = '#ffffff';
+    c.font = '900 66px sans-serif';
+    c.fillText(`${res.deaths}回`, 315, by + 98);
+
+    // 右：タイム
+    drawRoundRect(c, 560, by, 410, 146, 26);
+    c.fillStyle = 'rgba(44, 242, 255, 0.14)';
+    c.fill();
+    c.strokeStyle = 'rgba(44, 242, 255, 0.6)';
+    c.lineWidth = 3;
+    c.stroke();
+    c.fillStyle = '#9cf5ff';
+    c.font = '800 24px sans-serif';
+    c.fillText('クリア時間', 765, by + 40);
+    c.fillStyle = '#ffffff';
+    c.font = '900 66px sans-serif';
+    c.fillText(`${res.time.toFixed(1)}s`, 765, by + 98);
+
+    // 称号スタンプ
+    c.save();
+    c.translate(W / 2, 1172);
+    c.rotate(-0.03);
+    drawRoundRect(c, -290, -48, 580, 96, 22);
+    c.fillStyle = 'rgba(255, 212, 71, 0.2)';
+    c.fill();
+    c.strokeStyle = '#ffd447';
+    c.lineWidth = 5;
+    c.stroke();
+    c.fillStyle = '#ffe985';
+    c.font = '900 44px "Hiragino Kaku Gothic ProN", sans-serif';
+    c.fillText(`称号「${res.rank}」`, 0, 2);
+    c.restore();
+
+    // フッター
+    c.fillStyle = 'rgba(255,255,255,0.58)';
+    c.font = '700 24px sans-serif';
+    c.fillText('#ウソ判定メーカー   あなたもクリアできる？', W / 2, 1262);
+
+    return oc.toDataURL('image/png');
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch (_) {
+      showToast('コピーに失敗しました');
+    }
+    document.body.removeChild(ta);
+  }
+
+  // ===== ボタンイベント =====
+  tabPlay.addEventListener('click', () => setMode('play'));
+  tabEdit.addEventListener('click', () => setMode('edit'));
+
+  btnMute.addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.muted = !AudioEngine.muted;
+    btnMute.classList.toggle('muted', AudioEngine.muted);
+    iconSoundOn.classList.toggle('hidden', AudioEngine.muted);
+    iconSoundOff.classList.toggle('hidden', !AudioEngine.muted);
+    if (!AudioEngine.muted) AudioEngine.tap();
+  });
+
+  $('btn-retry-quick').addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.tap();
+    resetAttempt(false);
+  });
+
+  $('btn-clear-grid').addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.erase();
+    state.editorGrid.fill(T.EMPTY);
+    for (let c = 0; c < COLS; c++) state.editorGrid[7 * COLS + c] = T.BLOCK;
+    state.editorGrid[6 * COLS + 0] = T.START;
+    state.editorGrid[1 * COLS + 4] = T.GOAL;
+    state.editorVerified = false;
+    updateVerifyUI();
+    showToast('床・開始・ゴールだけ残して消去しました');
+  });
+
+  $('btn-load-sample').addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.place();
+    const p = PRESET_STAGES[Math.floor(Math.random() * PRESET_STAGES.length)];
+    state.editorGrid = new Uint8Array(p.grid);
+    stageTitleInput.value = p.name.slice(0, 12);
+    state.editorVerified = false;
+    updateVerifyUI();
+    showToast(`「${p.name}」を読み込みました`);
+  });
+
+  btnVerifyPlay.addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.tap();
+    if (!findTile(state.editorGrid, T.START) || !findTile(state.editorGrid, T.GOAL)) {
+      showToast('「開始」と「本物」を1つずつ置いてね');
+      return;
+    }
+    if (state.editorVerified && state.editorShareUrl) {
+      copyText(state.editorShareUrl, '公開URLをコピーしました！');
+      return;
+    }
+    const title = (stageTitleInput.value || '俺の鬼畜面').trim().slice(0, 12);
+    setMode('play');
+    loadPlayStage(state.editorGrid, title, 'verify', 0);
+    showToast('クリアすると公開URLが発行されます！');
+  });
+
+  $('btn-save-card').addEventListener('click', () => {
+    if (!state.lastResult) return;
+    AudioEngine.init();
+    AudioEngine.tap();
+    const dataUrl = generateResultCardDataUrl(state.lastResult);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `uso-hantei-${state.lastResult.deaths}deaths.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // モバイルでも確実に保存できるようプレビュー表示も併用
+    $('card-preview-img').src = dataUrl;
+    $('preview-modal').classList.add('open');
+    showToast('結果カード画像を生成しました！');
+  });
+
+  $('btn-close-preview').addEventListener('click', () => {
+    $('preview-modal').classList.remove('open');
+  });
+
+  $('btn-post-x').addEventListener('click', () => {
+    if (!state.lastResult) return;
+    AudioEngine.init();
+    AudioEngine.tap();
+    const r = state.lastResult;
+    let text = '';
+    if (r.subMode === 'verify') {
+      text = `【挑戦状】ウソ判定メーカーで鬼畜ステージ「${r.name}」を作った！\n俺は${r.deaths}回死んでクリアした。お前は何回？\n称号「${r.rank}」\n#ウソ判定メーカー`;
+    } else {
+      text = `【ウソ判定メーカー 5×8】\n「${r.name}」を${r.deaths}回死んでクリア！（${r.time.toFixed(1)}秒）\n称号「${r.rank}」\n#ウソ判定メーカー`;
+    }
+    const intent = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(r.shareUrl)}`;
+    window.open(intent, '_blank', 'noopener,noreferrer');
+  });
+
+  $('btn-copy-stage-url').addEventListener('click', () => {
+    if (!state.lastResult) return;
+    AudioEngine.init();
+    AudioEngine.tap();
+    copyText(state.lastResult.shareUrl, '挑戦状URLをコピーしました！');
+  });
+
+  $('btn-res-next').addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.tap();
+    closeResultModal();
+    if (state.subMode === 'verify') {
+      setMode('edit');
+    } else {
+      state.currentPresetIdx = (state.currentPresetIdx + 1) % PRESET_STAGES.length;
+      const st = PRESET_STAGES[state.currentPresetIdx];
+      loadPlayStage(st.grid, st.name, 'preset', st.authorDeaths);
+    }
+  });
+
+  $('btn-res-close').addEventListener('click', () => {
+    AudioEngine.init();
+    AudioEngine.tap();
+    closeResultModal();
+    if (state.subMode === 'verify') {
+      setMode('edit');
+    } else {
+      loadPlayStage(state.activeGrid, state.activeName, state.subMode, state.activeAuthorDeaths);
+    }
+  });
+
+  // ===== 起動処理 =====
+  renderPalette();
+  const shared = decodeStageFromUrl();
+  if (shared) {
+    loadPlayStage(shared.grid, shared.name, 'challenge', shared.authorDeaths);
+    $('challenge-title').textContent = `「${shared.name}」`;
+    $('challenge-author-deaths').textContent = `${shared.authorDeaths}回`;
+    $('challenge-modal').classList.add('open');
+    state.paused = true;
+    $('btn-start-challenge').addEventListener('click', () => {
+      AudioEngine.init();
+      AudioEngine.tap();
+      $('challenge-modal').classList.remove('open');
+      state.paused = false;
+      resetAttempt(true);
+    });
+  } else {
+    const first = PRESET_STAGES[0];
+    loadPlayStage(first.grid, first.name, 'preset', first.authorDeaths);
+  }
+
+  resizeCanvas();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
